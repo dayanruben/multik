@@ -57,6 +57,7 @@ JNIEXPORT jdouble JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniL
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_inv__I_3FI
         (JNIEnv *env, jobject jobj, jint n, jfloatArray j_a, jint lda) {
+    LuLock lock(LuLock::kInv, LuLock::kFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
     int info = inverse_matrix_float(n, A, lda);
@@ -73,6 +74,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_inv__I_3DI
         (JNIEnv *env, jobject jobj, jint n, jdoubleArray j_a, jint lda) {
+    LuLock lock(LuLock::kInv, LuLock::kDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
     int info = inverse_matrix_double(n, A, lda);
@@ -89,6 +91,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_invC__I_3FI
         (JNIEnv *env, jobject jobj, jint n, jfloatArray j_a, jint lda) {
+    LuLock lock(LuLock::kInv, LuLock::kComplexFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
     int info = inverse_matrix_complex_float(n, A, lda);
@@ -105,6 +108,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_invC__I_3DI
         (JNIEnv *env, jobject jobj, jint n, jdoubleArray j_a, jint lda) {
+    LuLock lock(LuLock::kInv, LuLock::kComplexDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
 
     int info = inverse_matrix_complex_double(n, A, lda);
@@ -193,6 +197,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_plu__II_3FI_3I
         (JNIEnv *env, jobject jobj, jint m, jint n, jfloatArray j_a, jint lda, jintArray j_ipiv) {
+    LuLock lock(LuLock::kPlu, LuLock::kFloat, m, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
@@ -211,6 +216,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_plu__II_3DI_3I
         (JNIEnv *env, jobject jobj, jint m, jint n, jdoubleArray j_a, jint lda, jintArray j_ipiv) {
+    LuLock lock(LuLock::kPlu, LuLock::kDouble, m, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
@@ -229,6 +235,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pluC__II_3FI_3I
         (JNIEnv *env, jobject jobj, jint m, jint n, jfloatArray j_a, jint lda, jintArray j_ipiv) {
+    LuLock lock(LuLock::kPlu, LuLock::kComplexFloat, m, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
@@ -247,6 +254,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_pluC__II_3DI_3I
         (JNIEnv *env, jobject jobj, jint m, jint n, jdoubleArray j_a, jint lda, jintArray j_ipiv) {
+    LuLock lock(LuLock::kPlu, LuLock::kComplexDouble, m, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *IPIV = (int *) env->GetPrimitiveArrayCritical(j_ipiv, nullptr);
 
@@ -266,20 +274,19 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_svd__II_3FI_3F_3FI_3FI
         (JNIEnv *env, jobject jobj, jint m, jint n, jfloatArray j_a, jint lda,
          jfloatArray j_s, jfloatArray j_u, jint ldu, jfloatArray j_vt, jint ldvt) {
-//  auto *A = (float *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *S = (float *)env->GetPrimitiveArrayCritical(j_s, nullptr);
-//  auto *U = (float *)env->GetPrimitiveArrayCritical(j_u, nullptr);
-//  auto *VT = (float *)env->GetPrimitiveArrayCritical(j_vt, nullptr);
-//
-//  int info = svd_matrix_float(m, n, A, lda, S, U, ldu, VT, ldvt);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_s, S, 0);
-//  env->ReleasePrimitiveArrayCritical(j_u, U, 0);
-//  env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
-//
-//  return info;
-    return -1;
+    auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *S = (float *) env->GetPrimitiveArrayCritical(j_s, nullptr);
+    auto *U = (float *) env->GetPrimitiveArrayCritical(j_u, nullptr);
+    auto *VT = (float *) env->GetPrimitiveArrayCritical(j_vt, nullptr);
+
+    int info = svd_matrix_float(m, n, A, lda, S, U, ldu, VT, ldvt);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_s, S, 0);
+    env->ReleasePrimitiveArrayCritical(j_u, U, 0);
+    env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
+
+    return info;
 }
 
 /*
@@ -290,20 +297,19 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_svd__II_3DI_3D_3DI_3DI
         (JNIEnv *env, jobject jobj, jint m, jint n, jdoubleArray j_a, jint lda,
          jdoubleArray j_s, jdoubleArray j_u, jint ldu, jdoubleArray j_vt, jint ldvt) {
-//  auto *A = (double *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *S = (double *)env->GetPrimitiveArrayCritical(j_s, nullptr);
-//  auto *U = (double *)env->GetPrimitiveArrayCritical(j_u, nullptr);
-//  auto *VT = (double *)env->GetPrimitiveArrayCritical(j_vt, nullptr);
-//
-//  int info = svd_matrix_double(m, n, A, lda, S, U, ldu, VT, ldvt);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_s, S, 0);
-//  env->ReleasePrimitiveArrayCritical(j_u, U, 0);
-//  env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
-//
-//  return info;
-    return -1;
+    auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *S = (double *) env->GetPrimitiveArrayCritical(j_s, nullptr);
+    auto *U = (double *) env->GetPrimitiveArrayCritical(j_u, nullptr);
+    auto *VT = (double *) env->GetPrimitiveArrayCritical(j_vt, nullptr);
+
+    int info = svd_matrix_double(m, n, A, lda, S, U, ldu, VT, ldvt);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_s, S, 0);
+    env->ReleasePrimitiveArrayCritical(j_u, U, 0);
+    env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
+
+    return info;
 }
 
 /*
@@ -314,20 +320,19 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_svdC__II_3FI_3F_3FI_3FI
         (JNIEnv *env, jobject jobj, jint m, jint n, jfloatArray j_a, jint lda,
          jfloatArray j_s, jfloatArray j_u, jint ldu, jfloatArray j_vt, jint ldvt) {
-//  auto *A = (float *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *S = (float *)env->GetPrimitiveArrayCritical(j_s, nullptr);
-//  auto *U = (float *)env->GetPrimitiveArrayCritical(j_u, nullptr);
-//  auto *VT = (float *)env->GetPrimitiveArrayCritical(j_vt, nullptr);
-//
-//  int info = svd_matrix_complex_float(m, n, A, lda, S, U, ldu, VT, ldvt);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_s, S, 0);
-//  env->ReleasePrimitiveArrayCritical(j_u, U, 0);
-//  env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
-//
-//  return info;
-    return -1;
+    auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *S = (float *) env->GetPrimitiveArrayCritical(j_s, nullptr);
+    auto *U = (float *) env->GetPrimitiveArrayCritical(j_u, nullptr);
+    auto *VT = (float *) env->GetPrimitiveArrayCritical(j_vt, nullptr);
+
+    int info = svd_matrix_complex_float(m, n, A, lda, S, U, ldu, VT, ldvt);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_s, S, 0);
+    env->ReleasePrimitiveArrayCritical(j_u, U, 0);
+    env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
+
+    return info;
 }
 
 /*
@@ -338,20 +343,19 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_svdC__II_3DI_3D_3DI_3DI
         (JNIEnv *env, jobject jobj, jint m, jint n, jdoubleArray j_a, jint lda,
          jdoubleArray j_s, jdoubleArray j_u, jint ldu, jdoubleArray j_vt, jint ldvt) {
-//  auto *A = (double *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *S = (double *)env->GetPrimitiveArrayCritical(j_s, nullptr);
-//  auto *U = (double *)env->GetPrimitiveArrayCritical(j_u, nullptr);
-//  auto *VT = (double *)env->GetPrimitiveArrayCritical(j_vt, nullptr);
-//
-//  int info = svd_matrix_complex_double(m, n, A, lda, S, U, ldu, VT, ldvt);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_s, S, 0);
-//  env->ReleasePrimitiveArrayCritical(j_u, U, 0);
-//  env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
-//
-//  return info;
-    return -1;
+    auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *S = (double *) env->GetPrimitiveArrayCritical(j_s, nullptr);
+    auto *U = (double *) env->GetPrimitiveArrayCritical(j_u, nullptr);
+    auto *VT = (double *) env->GetPrimitiveArrayCritical(j_vt, nullptr);
+
+    int info = svd_matrix_complex_double(m, n, A, lda, S, U, ldu, VT, ldvt);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_s, S, 0);
+    env->ReleasePrimitiveArrayCritical(j_u, U, 0);
+    env->ReleasePrimitiveArrayCritical(j_vt, VT, 0);
+
+    return info;
 }
 
 /*
@@ -361,25 +365,17 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3F_3FC_3F
         (JNIEnv *env, jobject jobj, jint n, jfloatArray j_a, jfloatArray j_w, jchar compute_v, jfloatArray j_v) {
-//  auto *A = (float *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *W = (float *)env->GetPrimitiveArrayCritical(j_w, nullptr);
-//  float *V;
-//  if (j_v == nullptr) {
-//	V = nullptr;
-//  } else {
-//	V = (float *)env->GetPrimitiveArrayCritical(j_v, nullptr);
-//  }
-//
-//  int info = eigen_float(n, A, W, (char)compute_v, V);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_w, W, 0);
-//  if (j_v != nullptr) {
-//	env->ReleasePrimitiveArrayCritical(j_v, V, 0);
-//  }
-//
-//  return info;
-    return -1;
+    auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *W = (float *) env->GetPrimitiveArrayCritical(j_w, nullptr);
+    auto *V = j_v == nullptr ? nullptr : (float *) env->GetPrimitiveArrayCritical(j_v, nullptr);
+
+    int info = eigen_float(n, A, W, (char) compute_v, V);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_w, W, 0);
+    if (V != nullptr) env->ReleasePrimitiveArrayCritical(j_v, V, 0);
+
+    return info;
 }
 
 /*
@@ -389,25 +385,57 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eig__I_3D_3DC_3D
         (JNIEnv *env, jobject jobj, jint n, jdoubleArray j_a, jdoubleArray j_w, jchar compute_v, jdoubleArray j_v) {
-//  auto *A = (double *)env->GetPrimitiveArrayCritical(j_a, nullptr);
-//  auto *W = (double *)env->GetPrimitiveArrayCritical(j_w, nullptr);
-//  double *V;
-//  if (j_v == nullptr) {
-//	V = nullptr;
-//  } else {
-//	V = (double *)env->GetPrimitiveArrayCritical(j_v, nullptr);
-//  }
-//
-//  int info = eigen_double(n, A, W, (char)compute_v, V);
-//
-//  env->ReleasePrimitiveArrayCritical(j_a, A, 0);
-//  env->ReleasePrimitiveArrayCritical(j_w, W, 0);
-//  if (j_v != nullptr) {
-//	env->ReleasePrimitiveArrayCritical(j_v, V, 0);
-//  }
-//
-//  return info;
-    return -1;
+    auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *W = (double *) env->GetPrimitiveArrayCritical(j_w, nullptr);
+    auto *V = j_v == nullptr ? nullptr : (double *) env->GetPrimitiveArrayCritical(j_v, nullptr);
+
+    int info = eigen_double(n, A, W, (char) compute_v, V);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_w, W, 0);
+    if (V != nullptr) env->ReleasePrimitiveArrayCritical(j_v, V, 0);
+
+    return info;
+}
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[F[FC[F)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3F_3FC_3F
+        (JNIEnv *env, jobject jobj, jint n, jfloatArray j_a, jfloatArray j_w, jchar compute_v, jfloatArray j_v) {
+    auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *W = (float *) env->GetPrimitiveArrayCritical(j_w, nullptr);
+    auto *V = j_v == nullptr ? nullptr : (float *) env->GetPrimitiveArrayCritical(j_v, nullptr);
+
+    int info = eigen_complex_float(n, A, W, (char) compute_v, V);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_w, W, 0);
+    if (V != nullptr) env->ReleasePrimitiveArrayCritical(j_v, V, 0);
+
+    return info;
+}
+
+/*
+ * Class:     org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg
+ * Method:    eigC
+ * Signature: (I[D[DC[D)I
+ */
+JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_eigC__I_3D_3DC_3D
+        (JNIEnv *env, jobject jobj, jint n, jdoubleArray j_a, jdoubleArray j_w, jchar compute_v, jdoubleArray j_v) {
+    auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
+    auto *W = (double *) env->GetPrimitiveArrayCritical(j_w, nullptr);
+    auto *V = j_v == nullptr ? nullptr : (double *) env->GetPrimitiveArrayCritical(j_v, nullptr);
+
+    int info = eigen_complex_double(n, A, W, (char) compute_v, V);
+
+    env->ReleasePrimitiveArrayCritical(j_a, A, 0);
+    env->ReleasePrimitiveArrayCritical(j_w, W, 0);
+    if (V != nullptr) env->ReleasePrimitiveArrayCritical(j_v, V, 0);
+
+    return info;
 }
 
 /*
@@ -417,6 +445,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_solve__II_3FI_3FI
         (JNIEnv *env, jobject jobj, jint n, jint nrhs, jfloatArray j_a, jint lda, jfloatArray j_b, jint ldb) {
+    LuLock lock(LuLock::kSolve, LuLock::kFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (float *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
@@ -435,6 +464,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_solve__II_3DI_3DI
         (JNIEnv *env, jobject jobj, jint n, jint nrhs, jdoubleArray j_a, jint lda, jdoubleArray j_b, jint ldb) {
+    LuLock lock(LuLock::kSolve, LuLock::kDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (double *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
@@ -453,6 +483,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_solveC__II_3FI_3FI
         (JNIEnv *env, jobject jobj, jint n, jint nrhs, jfloatArray j_a, jint lda, jfloatArray j_b, jint ldb) {
+    LuLock lock(LuLock::kSolve, LuLock::kComplexFloat, n, n);
     auto *A = (float *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (float *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 
@@ -471,6 +502,7 @@ JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinA
  */
 JNIEXPORT jint JNICALL Java_org_jetbrains_kotlinx_multik_openblas_linalg_JniLinAlg_solveC__II_3DI_3DI
         (JNIEnv *env, jobject jobj, jint n, jint nrhs, jdoubleArray j_a, jint lda, jdoubleArray j_b, jint ldb) {
+    LuLock lock(LuLock::kSolve, LuLock::kComplexDouble, n, n);
     auto *A = (double *) env->GetPrimitiveArrayCritical(j_a, nullptr);
     auto *B = (double *) env->GetPrimitiveArrayCritical(j_b, nullptr);
 

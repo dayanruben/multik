@@ -11,7 +11,7 @@ if (NOT DEFINED TARGET_OS)
 endif ()
 
 #### PARAMETERS FOR OPENBLAS ####
-set(OPENBLAS_VERSION 0.3.31)
+set(OPENBLAS_VERSION 0.3.34)
 
 if (${TARGET_OS} STREQUAL "mingwX64" OR ${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
     set(URL_OPENBLAS "https://github.com/OpenMathLib/OpenBLAS/releases/download/v${OPENBLAS_VERSION}/OpenBLAS-${OPENBLAS_VERSION}-x64.zip")
@@ -25,6 +25,7 @@ set(BINARY 64)
 set(F_COMPILER GFORTRAN)
 set(USE_OPENMP 0)
 set(NUM_THREADS 64)
+set(OPENBLAS_CFLAGS "-DGETRF_MEM_ALLOC_THRESHOLD=0")
 set(DYNAMIC_LIST )
 set(NOFORTRAN 0)
 set(TARGET_CPU )
@@ -48,6 +49,7 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
     set(FEXTRALIB "-lgfortran")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
+    string(APPEND OPENBLAS_CFLAGS " -mno-outline-atomics")
 # linuxArm64: uncomment when needed
 # elseif(${TARGET_OS} STREQUAL "linuxArm64")
 #     set(suffix linuxArm64)
@@ -58,7 +60,6 @@ elseif (${TARGET_OS} STREQUAL "macosArm64" OR ${PLATFORM} MATCHES "Darwin-arm64"
 elseif (${TARGET_OS} MATCHES "mingwX64")
     set(suffix mingwX64)
     set(FC "gfortran -m64")
-    set(FEXTRALIB "-lgfortran -lquadmath")
     set(NO_AVX512 1)
     set(DYNAMIC_ARCH 1)
 else()
@@ -99,7 +100,7 @@ else ()
             DYNAMIC_ARCH=${DYNAMIC_ARCH}
             DYNAMIC_LIST=${DYNAMIC_LIST}
             NUM_THREADS=${NUM_THREADS}
-            BLAS3_MEM_ALLOC_THRESHOLD=32
+            "CFLAGS=${OPENBLAS_CFLAGS}"
     )
     if(TARGET_CPU)
         list(APPEND OPENBLAS_BUILD_ARGS TARGET=${TARGET_CPU})
@@ -161,51 +162,15 @@ set(SRC_FILES_FOR_STATIC
         src/main/cpp/mk_stat.cpp)
 ########################
 
-### FIND GFORTRAN AND QUADMATH LIBRARIES ###
-if(${TARGET_OS} STREQUAL "androidArm64")
-    set(LIB_GFORTRAN "")
-    set(LIB_QUADMATH "")
-elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-    set(LIB_GFORTRAN -static-libgfortran)
-    set(LIB_QUADMATH "")
-elseif(${TARGET_OS} STREQUAL "mingwX64")
-    # Pre-built OpenBLAS is used on Windows; gfortran runtime is linked via -static in LIB_GCC
-    set(LIB_GFORTRAN "")
-    set(LIB_QUADMATH "")
-else()
-    find_program(GFORTRAN_EXECUTABLE NAMES gfortran)
-    if (NOT GFORTRAN_EXECUTABLE)
-        message(FATAL_ERROR "gfortran not found. It is required to locate libgfortran.a and libquadmath.a for linking.")
-    endif ()
-
-    execute_process(
-        COMMAND ${GFORTRAN_EXECUTABLE} -print-file-name=libgfortran.a
-        OUTPUT_VARIABLE LIB_GFORTRAN
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(NOT LIB_GFORTRAN OR LIB_GFORTRAN STREQUAL "libgfortran.a")
-        message(FATAL_ERROR "libgfortran.a not found by ${GFORTRAN_EXECUTABLE}. It is required to link multik_jni.")
-    endif()
-
-    execute_process(
-        COMMAND ${GFORTRAN_EXECUTABLE} -print-file-name=libquadmath.a
-        OUTPUT_VARIABLE LIB_QUADMATH
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(NOT LIB_QUADMATH OR LIB_QUADMATH STREQUAL "libquadmath.a")
-        set(LIB_QUADMATH "")
-    endif()
-endif()
-
 ### TARGETS
 if (${TARGET_OS} STREQUAL "mingwX64")
     set(LIB_GCC "-static-libgcc -static-libstdc++ -static -lpthread")
 elseif(${TARGET_OS} STREQUAL "androidArm64")
     # libc++ is linked statically: nothing ships libc++_shared.so next to the library.
     # 16 KB ELF alignment: devices with 16 KB pages refuse to load 4 KB-aligned libraries.
-    set(LIB_GCC "-ldl -lm -static-libstdc++ -Wl,-z,max-page-size=16384")
+    set(LIB_GCC "-ldl -lm -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined")
+elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
+    set(LIB_GCC "-static-libgcc -Wl,--no-undefined")
 else()
     set(LIB_GCC "-static-libgcc")
 endif()
@@ -219,6 +184,10 @@ endif ()
 ########################
 
 #### BUILD SHARED LIBRARY ####
+# Kotlin/Native links this archive next to libopenblas.a, see cinterop/libmultik.def.
+add_library(multik_gfortran_runtime STATIC src/main/cpp/gfortran_runtime.cpp)
+set_target_properties(multik_gfortran_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 set(LIB_NAME multik_jni-${suffix})
 
 add_library(${LIB_NAME} SHARED ${SRC_FILES_FOR_SHARED})
@@ -235,8 +204,7 @@ target_compile_options(${LIB_NAME} PRIVATE
 target_include_directories(${LIB_NAME} PUBLIC ${JNI_INCLUDE_DIRS})
 target_link_libraries(${LIB_NAME} optimized
         ${STATIC_OPENBLAS}
-        ${LIB_GFORTRAN}
-        ${LIB_QUADMATH}
+        multik_gfortran_runtime
         ${LIB_GCC}
 )
 add_dependencies(${LIB_NAME} openblas)
