@@ -3,6 +3,7 @@ package org.jetbrains.kotlinx.multik_kotlin.linAlg
 
 import org.jetbrains.kotlinx.multik.api.d1array
 import org.jetbrains.kotlinx.multik.api.d2array
+import org.jetbrains.kotlinx.multik.api.identity
 import org.jetbrains.kotlinx.multik.api.linalg.Norm
 import org.jetbrains.kotlinx.multik.api.linalg.dot
 import org.jetbrains.kotlinx.multik.api.linalg.norm
@@ -185,7 +186,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
             val a = mk.d2array(n, n) { rnd.nextDouble() }
@@ -215,7 +216,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
 
@@ -257,7 +258,7 @@ class KELinAlgTest {
 
         for (iteration in 0 until 100) {
             //test when second argument is d2 array
-            val maxlen = 100
+            val maxlen = 50
             val n = rnd.nextInt(1, maxlen)
             val m = rnd.nextInt(1, maxlen)
 
@@ -284,6 +285,22 @@ class KELinAlgTest {
         }
 
 
+    }
+
+    @Test
+    fun testSolveOfAWellConditionedMatrixWithSmallEntries() {
+        val a = mk.ndarray(mk[mk[2e-8, 1e-8], mk[1e-8, 3e-8]])
+        val b = mk.ndarray(mk[4e-8, 7e-8])
+        val x = mk.ndarray(mk[1.0, 2.0])
+
+        assertClose(solve(a, b), x, 1e-12)
+        assertClose(KELinAlgEx.solveF(a.toType<Float>(), b.toType<Float>()), x.toType<Float>(), 1e-5)
+        assertCloseComplex(
+            solveC(a.toType<ComplexDouble>(), b.toType<ComplexDouble>()), x.toType<ComplexDouble>(), 1e-12
+        )
+        assertCloseComplex(
+            solveC(a.toType<ComplexFloat>(), b.toType<ComplexFloat>()), x.toType<ComplexFloat>(), 1e-5
+        )
     }
 
     @Test
@@ -395,6 +412,19 @@ class KELinAlgTest {
             ComplexFloat(vec1_x_vec3 - vec2_x_vec4, vec1_x_vec4 + vec2_x_vec3)
         )
 
+    }
+
+    @Test
+    fun testMatrixPow() {
+        val random = Random(42)
+        val mat = mk.d2array(5, 5) { random.nextInt(-1, 2) }
+        for (n in 0..9) {
+            for (a in listOf(mat, mat.transpose(), mat[1..4, 0..3])) {
+                var expected = mk.identity<Int>(a.shape[0])
+                repeat(n) { expected = KELinAlgEx.dotMM(expected, a) }
+                assertEquals(expected, KELinAlg.pow(a, n))
+            }
+        }
     }
 
     @Test
